@@ -1,0 +1,7 @@
+init Alice
+branch other
+commit "main root"
+switch other
+commit "other root"
+path a1b2c3 d4e5f6
+exit
