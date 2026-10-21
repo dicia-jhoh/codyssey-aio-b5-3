@@ -11,6 +11,7 @@
 import shlex
 from collections.abc import Callable
 
+from .diff import format_diff
 from .models import Commit, MiniGitError
 from .repository import Repository
 
@@ -29,6 +30,7 @@ HELP_TEXT = """Commands (case-insensitive):
   SEARCH <keyword>                  commits whose message has the keyword
   SEARCH --author=<name>            commits by an author
   MERGE <branch_name>               merge commit with two parents (bonus)
+  DIFF <file1> <file2>              line diff of two text files (bonus)
   HELP                              this list
   EXIT | QUIT                       leave
 Quote arguments with spaces: COMMIT "Add login feature\""""
@@ -80,6 +82,7 @@ class Shell:
             "ancestors": self._ancestors,
             "search": self._search,
             "merge": self._merge,
+            "diff": self._diff,
             "help": self._help,
         }
 
@@ -181,6 +184,12 @@ class Shell:
             return f"Fast-forward: {self.repo.current_branch} -> {self.repo.head()}"
         return (f"[{commit.branch} {commit.hash}] {commit.message}\n"
                 f"Parents: {commit.parents[0]} {commit.parents[1]}")
+
+    def _diff(self, args: list[str]) -> str:
+        # 파일 두 개만 비교한다 — 저장소(INIT) 없이도 쓸 수 있다.
+        if len(args) != 2:
+            raise MiniGitError(INVALID)
+        return format_diff(args[0], args[1])
 
     def _help(self, args: list[str]) -> str:
         del args
