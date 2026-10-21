@@ -102,7 +102,13 @@ class CommitGraph:
         return found
 
     def is_ancestor(self, maybe_ancestor: str, commit_hash: str) -> bool:
-        """``maybe_ancestor`` 가 ``commit_hash`` 의 조상(또는 자기 자신)인가."""
+        """``maybe_ancestor`` 가 ``commit_hash`` 의 조상(또는 자기 자신)인가.
+
+        둘 다 그래프에 있어야 한다(없으면 ``Unknown commit``) — 없는 커밋이 「자기 자신의 조상」
+        으로 참이 되는 일을 막는다.
+        """
+        self.get(maybe_ancestor)
+        self.get(commit_hash)
         if maybe_ancestor == commit_hash:
             return True
         return any(c.hash == maybe_ancestor for c in self.ancestors(commit_hash))

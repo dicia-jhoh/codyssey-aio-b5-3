@@ -19,21 +19,27 @@ class ContentHasher:
     """내용 기반 짧은 hash(Git 의 축약 hash 흉내)."""
 
     def __init__(self, length: int = 7) -> None:
+        # 길이 0 이면 후보가 늘 "" 하나뿐이라 두 번째 hash 에서 끝없이 돈다.
+        if length <= 0:
+            raise ValueError("length must be positive")
         self.length = length
         self._counter = 0
 
     def next_hash(self, payload: str, exists: Exists) -> str:
         """``payload``(작성자·시각·메시지·부모)로 hash 를 만든다.
 
-        같은 내용이라도 카운터가 다르면 다른 값이 나오고, 그래도 겹치면(앞 7글자 충돌)
-        카운터를 올려 다시 만든다. 후보가 무한하므로 반복은 반드시 끝난다.
+        카운터를 섞어 SHA-1 을 구하고 앞 ``length`` 글자를 쓴다. 이미 쓰인 값이면
+        Git 이 축약 hash 를 늘리듯 **같은 요약에서 한 글자씩 더 길게** 잘라 본다.
+        40글자 전부가 겹치면(현실적으로 일어나지 않는다) 카운터를 올려 처음부터 다시 한다.
+        짧은 후보(16^length 개)를 다 써도 길이를 늘리므로 끝없이 돌지 않는다.
         """
         while True:
             self._counter += 1
             digest = hashlib.sha1(f"{self._counter}|{payload}".encode()).hexdigest()
-            candidate = digest[: self.length]
-            if not exists(candidate):
-                return candidate
+            for size in range(self.length, len(digest) + 1):
+                candidate = digest[:size]
+                if not exists(candidate):
+                    return candidate
 
 
 class DemoHasher:

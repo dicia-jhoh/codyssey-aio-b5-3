@@ -84,6 +84,8 @@ class Shell:
             "merge": self._merge,
             "diff": self._diff,
             "help": self._help,
+            "exit": self._exit,
+            "quit": self._exit,
         }
 
     def execute(self, line: str) -> str:
@@ -192,17 +194,24 @@ class Shell:
         return format_diff(args[0], args[1])
 
     def _help(self, args: list[str]) -> str:
-        del args
+        if args:
+            raise MiniGitError(INVALID)
         return HELP_TEXT
+
+    def _exit(self, args: list[str]) -> str:
+        # 끝내기는 run_repl 이 is_exit 로 먼저 처리한다. 여기 오는 건 인자가 붙은 경우뿐.
+        if args:
+            raise MiniGitError(INVALID)
+        return ""
 
 
 def is_exit(line: str) -> bool:
-    """``exit`` / ``quit`` (대소문자 무시)인가."""
+    """인자 없는 ``exit`` / ``quit`` (대소문자 무시)인가. ``exit now`` 는 아니다(→ Invalid args)."""
     try:
         words = split_line(line)
     except MiniGitError:
         return False
-    return bool(words) and words[0].lower() in EXIT_COMMANDS
+    return len(words) == 1 and words[0].lower() in EXIT_COMMANDS
 
 
 def run_repl(

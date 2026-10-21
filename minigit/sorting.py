@@ -32,7 +32,7 @@ def merge_sort(items: Sequence[T], key: KeyFunc | None = None) -> list[T]:
     합칠 때 키가 같으면 **왼쪽(원래 앞에 있던) 항목을 먼저** 꺼내서 안정성을 지킨다.
     키는 항목마다 한 번만 계산해 두고(장식-정렬-해제) 비교에는 그 값만 쓴다.
     """
-    key = key or _identity
+    key = _identity if key is None else key
     keys = [key(item) for item in items]
     order = _merge_sort_indices(list(range(len(items))), keys)
     return [items[i] for i in order]
@@ -47,8 +47,9 @@ def _merge_sort_indices(idx: list[int], keys: list[Any]) -> list[int]:
     merged: list[int] = []
     i = j = 0
     while i < len(left) and j < len(right):
-        # `<=` 가 안정성의 핵심: 같으면 왼쪽 먼저.
-        if keys[left[i]] <= keys[right[j]]:
+        # 안정성의 핵심: 오른쪽이 「엄격히 작을」 때만 오른쪽, 같으면 왼쪽 먼저.
+        # (`<` 만 쓴다 — sorted() 처럼 키가 `<` 만 정의해도 정렬되게.)
+        if not keys[right[j]] < keys[left[i]]:
             merged.append(left[i])
             i += 1
         else:
@@ -64,13 +65,13 @@ def insertion_sort(items: Sequence[T], key: KeyFunc | None = None) -> list[T]:
 
     거의 정렬된 입력에서는 O(n) 으로 빠르지만, 무작위 입력에서는 O(n²) 이다.
     """
-    key = key or _identity
+    key = _identity if key is None else key
     pairs = [(key(item), item) for item in items]
     for i in range(1, len(pairs)):
         current = pairs[i]
         j = i - 1
-        # `>` (같으면 멈춤) 라서 같은 키의 원래 순서가 유지된다.
-        while j >= 0 and pairs[j][0] > current[0]:
+        # 앞 키가 엄격히 클 때만 민다(같으면 멈춤) → 같은 키의 원래 순서가 유지된다.
+        while j >= 0 and current[0] < pairs[j][0]:
             pairs[j + 1] = pairs[j]
             j -= 1
         pairs[j + 1] = current
@@ -83,7 +84,7 @@ def quick_sort(items: Sequence[T], key: KeyFunc | None = None) -> list[T]:
     피벗은 가운데 원소. 이미 정렬된 입력에서도 O(n log n) 이지만, 피벗이 매번 한쪽 끝으로
     몰리는 입력에서는 O(n²) 이다. 분할하면서 원소를 멀리 맞바꾸므로 같은 키의 순서가 깨질 수 있다.
     """
-    key = key or _identity
+    key = _identity if key is None else key
     pairs = [(key(item), item) for item in items]
     # 재귀 대신 명시적 스택: 최악의 경우에도 파이썬 재귀 한도에 걸리지 않게.
     stack = [(0, len(pairs) - 1)]
@@ -96,7 +97,7 @@ def quick_sort(items: Sequence[T], key: KeyFunc | None = None) -> list[T]:
         while i <= j:
             while pairs[i][0] < pivot:
                 i += 1
-            while pairs[j][0] > pivot:
+            while pivot < pairs[j][0]:
                 j -= 1
             if i <= j:
                 pairs[i], pairs[j] = pairs[j], pairs[i]
