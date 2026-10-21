@@ -28,6 +28,7 @@ HELP_TEXT = """Commands (case-insensitive):
   ANCESTORS <commit_hash>           every reachable ancestor
   SEARCH <keyword>                  commits whose message has the keyword
   SEARCH --author=<name>            commits by an author
+  MERGE <branch_name>               merge commit with two parents (bonus)
   HELP                              this list
   EXIT | QUIT                       leave
 Quote arguments with spaces: COMMIT "Add login feature\""""
@@ -78,6 +79,7 @@ class Shell:
             "path": self._path,
             "ancestors": self._ancestors,
             "search": self._search,
+            "merge": self._merge,
             "help": self._help,
         }
 
@@ -168,6 +170,17 @@ class Shell:
         if not found:
             return "Found 0 commits."
         return format_list(f"Found {_count(len(found))}:", found)
+
+    def _merge(self, args: list[str]) -> str:
+        if len(args) != 1:
+            raise MiniGitError(INVALID)
+        result, commit = self.repo.merge(args[0])
+        if result == "up-to-date":
+            return "Already up to date."
+        if commit is None:
+            return f"Fast-forward: {self.repo.current_branch} -> {self.repo.head()}"
+        return (f"[{commit.branch} {commit.hash}] {commit.message}\n"
+                f"Parents: {commit.parents[0]} {commit.parents[1]}")
 
     def _help(self, args: list[str]) -> str:
         del args

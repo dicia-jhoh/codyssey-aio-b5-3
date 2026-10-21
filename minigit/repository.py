@@ -131,6 +131,34 @@ class Repository:
         self.indexes.add_commit(commit_hash, message, self.user)
         return commit
 
+    def merge(self, name: str) -> tuple[str, Commit | None]:
+        """(보너스) ``name`` 브랜치를 현재 브랜치에 합친다.
+
+        보통은 현재 HEAD 와 대상 브랜치 HEAD **둘 다를 부모로 하는** merge 커밋을 만든다.
+        반환값 ``(결과, 커밋)``:
+
+        - ``("merged", 커밋)`` — 부모 2개짜리 merge 커밋을 만들었다.
+        - ``("up-to-date", None)`` — 대상이 이미 현재 HEAD 의 조상(또는 같은 커밋)이다.
+        - ``("fast-forward", None)`` — 현재 브랜치에 커밋이 없어 대상 커밋으로 옮기기만 했다
+          (부모가 될 커밋이 하나뿐이라 merge 커밋을 만들 수 없다).
+        """
+        current = self._require_init()
+        if name not in self.branches:
+            raise MiniGitError(f"Unknown branch: {name}")
+        if name == current:
+            raise MiniGitError(f"Cannot merge a branch into itself: {name}")
+        theirs = self.branches[name]
+        ours = self.branches[current]
+        if theirs is None:
+            raise MiniGitError(f"Nothing to merge: {name} has no commits")
+        if ours is None:
+            self.branches[current] = theirs
+            return "fast-forward", None
+        if self.graph.is_ancestor(theirs, ours):
+            return "up-to-date", None
+        commit = self._make_commit(f"Merge branch '{name}' into {current}", (ours, theirs))
+        return "merged", commit
+
     def log(self) -> list[Commit]:
         """모든 커밋을 부모가 먼저 나오는 순서로(위상 정렬)."""
         self._require_init()
