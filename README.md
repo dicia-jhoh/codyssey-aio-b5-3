@@ -7,7 +7,7 @@
 ![Mission](https://img.shields.io/badge/Mission-B5--2%20%C2%B7%20185009-222222)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Stdlib](https://img.shields.io/badge/Dependencies-stdlib%20only-6A6A6A)
-![Tests](https://img.shields.io/badge/unittest-85%20passed-2EA44F)
+![Tests](https://img.shields.io/badge/unittest-88%20passed-2EA44F)
 ![Sort API](https://img.shields.io/badge/sorted%20%C2%B7%20.sort%20%C2%B7%20heapq%20%C2%B7%20bisect-0%20calls%20(AST)-FF385C)
 ![Bonus](https://img.shields.io/badge/Bonus-3%2F3-FF385C)
 
@@ -387,12 +387,12 @@
 
 16. **테스트를 돌린다.** 과제 예시 재현·에러 문구·정렬·그래프를 자동으로 확인한다.
     ```bash
-    # 테스트 85개 실행
+    # 테스트 88개 실행
     python3 -m unittest
     ```
     👀 마지막 줄이 이렇게 나오면 성공이다(시간 숫자는 컴퓨터마다 다르다).
     ```text
-    Ran 85 tests in 0.089s
+    Ran 88 tests in 0.094s
 
     OK
     ```
@@ -698,7 +698,7 @@ test_checker_catches_violations (tests.test_constraints.ConstraintTest.test_chec
 test_no_standard_sort_or_graph_library (tests.test_constraints.ConstraintTest.test_no_standard_sort_or_graph_library) ... ok
 
 ----------------------------------------------------------------------
-Ran 2 tests in 0.023s
+Ran 2 tests in 0.022s
 
 OK
 ```
@@ -746,7 +746,7 @@ flowchart TD
 
 ### 보너스 1. DIFF — 두 텍스트 파일 줄 단위 비교
 `minigit/diff.py` 의 `diff_lines()` 가 최장 공통 부분 수열(LCS)을 동적 계획법 O(n×m) 으로 구해, 공통(`  `)·삭제(`- `)·추가(`+ `)를 나눈다.
-저장소 없이도 쓸 수 있다(파일 내용 **추적**은 하지 않는다 — 과제 범위 제약). 실제 출력:
+저장소 없이도 쓸 수 있다(파일 내용 **추적**은 하지 않는다 — 과제 범위 제약). 표가 400만 칸을 넘는 큰 파일은 메모리를 지키려고 거절한다. 실제 출력:
 
 ```text
 mini-git> diff examples/old.txt examples/new.txt
@@ -837,6 +837,15 @@ sorted    4000             3.54             1.92             0.49
 
 같은 자리를 보다가 하나 더 찾았다: 짧은 hash 후보(16^길이 개)를 다 쓰면 끝없이 돌 수 있었다. 이제 Git 처럼 같은 요약을 한 글자씩 더 길게 자른다.
 
+2차 리뷰(보너스·1차 수정분, 8개 파일) — 지적 4건, 3건 반영 · 1건 반려.
+
+| 지적 | 판단 | 처리 |
+|---|---|---|
+| `ContentHasher(length=41)` — SHA-1 요약은 40글자라 후보가 없어 무한 루프 | 재현됨 | 1~40 밖은 `ValueError` |
+| 벤치 `time_once(repeat=0)` 이 `UnboundLocalError` | 재현됨 | 0 이하는 `ValueError` |
+| DIFF 의 LCS 표가 O(n×m) 메모리 — 큰 파일이면 `MemoryError` 로 REPL 이 죽음 | 상한이 없던 게 맞음 | 표가 400만 칸(약 2000줄 × 2000줄)을 넘으면 `Files too large to diff: …` 로 거절 |
+| 마지막 줄 끝 줄바꿈 유무(`a` vs `a⏎`)를 구분하지 못함 | **반려** | 과제는 「줄 단위」 비교다. 줄바꿈 유무는 줄이 아니라 파일 끝 형식이라 범위 밖으로 보고, docstring 에 명시했다 |
+
 ## 📁 파일 구성
 과제 필수 제출물은 `main.py`(진입점) + `README.md` 다. 알고리즘은 과제 제약(「탐색/정렬/인덱싱은 독립된 함수 또는 클래스」)대로 모듈을 나눴다.
 
@@ -856,7 +865,7 @@ sorted    4000             3.54             1.92             0.49
 │   ├── diff.py              # (보너스) LCS 줄 비교
 │   └── bench.py             # (보너스) 정렬 벤치마크
 ├── examples/                # 따라 하기 명령 파일 · diff 예제 파일
-└── tests/                   # unittest 85개
+└── tests/                   # unittest 88개
 ```
 
 ## 📖 용어 사전
