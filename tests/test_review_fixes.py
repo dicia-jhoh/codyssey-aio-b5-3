@@ -89,3 +89,32 @@ class ReviewFixesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReviewRound2Test(unittest.TestCase):
+    """OCR 2차 리뷰 지적 재현."""
+
+    def test_hasher_rejects_length_over_digest(self):
+        # SHA-1 요약은 40글자 — 41 이면 후보가 하나도 없어 끝없이 돌았다.
+        with self.assertRaises(ValueError):
+            ContentHasher(length=41)
+        self.assertEqual(len(ContentHasher(length=40).next_hash("x", lambda h: False)), 40)
+
+    def test_bench_rejects_non_positive_repeat(self):
+        from minigit.bench import time_once
+        from minigit.sorting import merge_sort
+        with self.assertRaises(ValueError):
+            time_once(merge_sort, [2, 1], repeat=0)
+
+    def test_diff_refuses_huge_table(self):
+        import tempfile
+        from pathlib import Path
+
+        from minigit.diff import MAX_CELLS
+        n = int(MAX_CELLS ** 0.5) + 10
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b = Path(tmp) / "a.txt", Path(tmp) / "b.txt"
+            a.write_text("\n".join(f"a{i}" for i in range(n)), encoding="utf-8")
+            b.write_text("\n".join(f"b{i}" for i in range(n)), encoding="utf-8")
+            out = Shell(Repository.demo()).execute(f"diff {a} {b}")
+        self.assertTrue(out.startswith("Files too large to diff"), out)

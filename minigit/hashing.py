@@ -19,9 +19,10 @@ class ContentHasher:
     """내용 기반 짧은 hash(Git 의 축약 hash 흉내)."""
 
     def __init__(self, length: int = 7) -> None:
-        # 길이 0 이면 후보가 늘 "" 하나뿐이라 두 번째 hash 에서 끝없이 돈다.
-        if length <= 0:
-            raise ValueError("length must be positive")
+        # 길이 0 이면 후보가 늘 "" 하나뿐이고, 40 을 넘으면 SHA-1 요약(40글자)에서
+        # 자를 후보가 아예 없어 끝없이 돈다.
+        if not 0 < length <= 40:
+            raise ValueError("length must be between 1 and 40")
         self.length = length
         self._counter = 0
 

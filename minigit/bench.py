@@ -30,6 +30,8 @@ def make_input(size: int, shape: str, seed: int = 2024) -> list[int]:
 
 def time_once(algo: Callable[..., list[Any]], data: Sequence[int], repeat: int = 3) -> float:
     """``repeat`` 번 재서 가장 짧은 시간(ms). 결과가 정렬됐는지도 함께 확인한다."""
+    if repeat <= 0:
+        raise ValueError("repeat must be positive")
     best = float("inf")
     for _ in range(repeat):
         start = time.perf_counter()

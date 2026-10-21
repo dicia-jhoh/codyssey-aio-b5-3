@@ -2,12 +2,16 @@
 
 최장 공통 부분 수열(LCS)을 동적 계획법으로 구한다. 두 파일에 **같은 순서로** 남아 있는
 줄이 가장 많아지도록 고르고, 나머지는 지운 줄(``-``)과 더한 줄(``+``)로 본다.
-시간·공간 O(n × m) (n, m = 두 파일의 줄 수).
+시간·공간 O(n × m) (n, m = 두 파일의 줄 수) — 그래서 표가 :data:`MAX_CELLS` 를 넘으면 거절한다.
+마지막 줄 끝의 줄바꿈 유무는 비교하지 않는다(줄 단위 비교라 ``a`` 와 ``a\n`` 은 같은 한 줄).
 """
 
 from pathlib import Path
 
 from .models import MiniGitError
+
+# LCS 표 칸 수 상한(약 400만 칸 ≈ 2000줄 × 2000줄). 넘으면 메모리를 다 쓰기 전에 거절한다.
+MAX_CELLS = 4_000_000
 
 
 def diff_lines(old: list[str], new: list[str]) -> list[tuple[str, str]]:
@@ -53,7 +57,12 @@ def read_lines(path: str) -> list[str]:
 
 def format_diff(old_path: str, new_path: str) -> str:
     """``--- old`` / ``+++ new`` 머리, 줄마다 기호, 끝에 개수 요약."""
-    ops = diff_lines(read_lines(old_path), read_lines(new_path))
+    old, new = read_lines(old_path), read_lines(new_path)
+    if (len(old) + 1) * (len(new) + 1) > MAX_CELLS:
+        raise MiniGitError(
+            f"Files too large to diff: {len(old)} x {len(new)} lines (max {MAX_CELLS} table cells)"
+        )
+    ops = diff_lines(old, new)
     added = sum(1 for sign, _ in ops if sign == "+")
     removed = sum(1 for sign, _ in ops if sign == "-")
     common = len(ops) - added - removed
