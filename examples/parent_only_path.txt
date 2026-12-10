@@ -1,0 +1,8 @@
+그래프:  a - b - d(main) - f(merge)
+             \             /
+              c(side) - e
+
+이웃 정의           PATH d -> e  PATH e -> d  PATH f -> a  PATH a -> f
+------------------------------------------------------------------------------
+부모 + 자식(무방향)       d->f->e           e->f->d           f->d->b->a        a->b->d->f      
+부모만(방향 있음)         No path           No path           f->d->b->a        No path         

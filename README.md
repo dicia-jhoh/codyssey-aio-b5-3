@@ -722,6 +722,20 @@ OK
 | `SEARCH --author=<name>` | 작성자 역색인(대소문자 무시) | `CommitIndexes.search_author` | 12단계 |
 | `exit` / `quit` | REPL 종료(Ctrl+D·Ctrl+C 도 조용히 종료) | `run_repl` | 13단계 |
 
+**이웃을 「부모만」으로 좁히면 무엇이 달라지는가** — `PATH` 는 과제 정의대로 간선을 **무방향**으로 본다. 그래서 `_neighbors` 가 부모와 자식을 모두 돌려준다.
+만약 부모 방향으로만 움직일 수 있다면 탐색은 「조상으로 가는 길」만 찾는다. [scripts/parent_only_path.py](scripts/parent_only_path.py) 가 같은 그래프에서 둘을 돌려 비교한다
+(원문 결과 = [examples/parent_only_path.txt](examples/parent_only_path.txt)).
+
+| 물음 | 부모 + 자식(지금의 `PATH`) | 부모만 허용 |
+|---|---|---|
+| `d → e` (갈라진 다른 가지) | `d->f->e` | `No path` |
+| `e → d` | `e->f->d` | `No path` |
+| `f → a` (merge 커밋에서 뿌리로) | `f->d->b->a` | `f->d->b->a` (같다) |
+| `a → f` (뿌리에서 최신으로) | `a->b->d->f` | `No path` |
+
+구현을 부모 전용으로 바꾸려면 두 군데를 고친다. ① **탐색 시작점** — 부모 방향은 거슬러만 가므로 `source` 에서 BFS 를 시작한다(지금은 `target` 에서 거리를 구한다).
+② **이웃 정의** — `_neighbors` 가 `self._children[...]` 을 더하지 않고 부모만 돌려준다. 그러면 `ANCESTORS` 와 같은 탐색이 되고, 위 표처럼 가지 사이나 자손 방향의 길은 모두 없다.
+
 **PATH 동률 규칙을 어떻게 지키나** — `target` 에서 BFS 로 모든 커밋까지 거리를 구한 뒤, `source` 에서 출발해 매 걸음
 「`target` 에 한 칸 가까운 이웃 중 hash 가 사전순 최소」를 고른다. 최단 경로들은 hash 개수가 같고 구분자 `-` 가
 hash 글자(0-9, a-z)보다 작아서, 이 탐욕 선택이 「`->` 로 이은 문자열의 사전순 최소」와 같다.
